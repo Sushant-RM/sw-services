@@ -3,11 +3,11 @@ package handler
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/BrajK111/sw-services/internal/domain/dto"
-	apperrors "github.com/BrajK111/sw-services/internal/domain/errors"
 	"github.com/BrajK111/sw-services/internal/service"
-	httpresponse "github.com/BrajK111/sw-services/internal/transport/http/response"
+	"github.com/BrajK111/sw-services/internal/transport/http/response"
 	"github.com/BrajK111/sw-services/internal/validator"
 )
 
@@ -18,6 +18,7 @@ type SewerageHandler struct {
 func NewSewerageHandler(
 	service service.SewerageService,
 ) *SewerageHandler {
+
 	return &SewerageHandler{
 		service: service,
 	}
@@ -28,63 +29,91 @@ func (h *SewerageHandler) CreateConnection(
 	r *http.Request,
 ) {
 
-	if r.Method != http.MethodPost {
-		httpresponse.WriteJSON(
-			w,
-			http.StatusMethodNotAllowed,
-			apperrors.ErrorResponse{
-				Code:    "METHOD_NOT_ALLOWED",
-				Message: "Only POST method is allowed",
-			},
-		)
-		return
-	}
-
-	var request dto.CreateConnectionRequest
+	var request dto.CreateSewerageConnectionRequest
 
 	err := json.NewDecoder(r.Body).Decode(&request)
 	if err != nil {
-		httpresponse.WriteJSON(
+
+		response.WriteError(
 			w,
 			http.StatusBadRequest,
-			apperrors.ErrorResponse{
-				Code:    "INVALID_REQUEST",
-				Message: "Invalid request body",
-			},
+			"INVALID_REQUEST",
+			"Invalid request payload",
 		)
+
 		return
 	}
 
-	err = validator.ValidateCreateRequest(request)
+	err = validator.ValidateCreateConnection(request)
 	if err != nil {
-		httpresponse.WriteJSON(
+
+		response.WriteError(
 			w,
 			http.StatusBadRequest,
-			apperrors.ErrorResponse{
-				Code:    "VALIDATION_ERROR",
-				Message: err.Error(),
-			},
+			"VALIDATION_ERROR",
+			err.Error(),
 		)
+
 		return
 	}
 
-	response, err := h.service.CreateConnection(request)
+	applicationNumber, err :=
+		h.service.CreateConnection(
+			request.SewerageConnection,
+		)
+
 	if err != nil {
-		httpresponse.WriteJSON(
+
+		response.WriteError(
 			w,
 			http.StatusInternalServerError,
-			apperrors.ErrorResponse{
-				Code:    "INTERNAL_ERROR",
-				Message: err.Error(),
-			},
+			"INTERNAL_ERROR",
+			err.Error(),
 		)
+
 		return
 	}
 
-	httpresponse.WriteJSON(
+	request.SewerageConnection.ApplicationNumber =
+		applicationNumber
+
+	if request.SewerageConnection.ConnectionHolders == nil {
+
+		request.SewerageConnection.ConnectionHolders =
+			[]dto.ConnectionHolder{}
+	}
+
+	if request.SewerageConnection.PlumberInfo == nil {
+
+		request.SewerageConnection.PlumberInfo =
+			[]dto.PlumberInfo{}
+	}
+
+	if request.SewerageConnection.RoadCuttingInfo == nil {
+
+		request.SewerageConnection.RoadCuttingInfo =
+			[]dto.RoadCuttingInfo{}
+	}
+
+	createResponse :=
+		dto.CreateSewerageConnectionResponse{
+			ResponseInfo: dto.ResponseInfo{
+				APIID:    request.RequestInfo.APIID,
+				Ver:      request.RequestInfo.Ver,
+				Ts:       time.Now().UnixMilli(),
+				ResMsgID: "uief87324",
+				MsgID:    request.RequestInfo.MsgID,
+				Status:   "successful",
+			},
+			SewerageConnections: []dto.SewerageConnection{
+				request.SewerageConnection,
+			},
+		}
+
+	response.WriteJSON(
 		w,
 		http.StatusOK,
-		response,
+		createResponse,
 	)
 }
 
@@ -93,53 +122,75 @@ func (h *SewerageHandler) SearchConnection(
 	r *http.Request,
 ) {
 
-	if r.Method != http.MethodPost {
-		httpresponse.WriteJSON(
-			w,
-			http.StatusMethodNotAllowed,
-			apperrors.ErrorResponse{
-				Code:    "METHOD_NOT_ALLOWED",
-				Message: "Only POST method is allowed",
-			},
-		)
-		return
-	}
+	tenantID :=
+		r.URL.Query().Get("tenantId")
 
-	tenantID := r.URL.Query().Get("tenantId")
-	applicationNumber := r.URL.Query().Get("applicationNumber")
+	applicationNumber :=
+		r.URL.Query().Get("applicationNumber")
 
-	err := validator.ValidateSearchRequest(tenantID)
-	if err != nil {
-		httpresponse.WriteJSON(
+	if tenantID == "" {
+
+		response.WriteError(
 			w,
 			http.StatusBadRequest,
-			apperrors.ErrorResponse{
-				Code:    "VALIDATION_ERROR",
-				Message: err.Error(),
-			},
+			"VALIDATION_ERROR",
+			"tenantId is required",
 		)
+
 		return
 	}
 
-	response, err := h.service.SearchConnection(
-		tenantID,
-		applicationNumber,
-	)
+	if applicationNumber == "" {
+
+		response.WriteError(
+			w,
+			http.StatusBadRequest,
+			"VALIDATION_ERROR",
+			"applicationNumber is required",
+		)
+
+		return
+	}
+
+	var request dto.SearchSewerageConnectionRequest
+
+	_ = json.NewDecoder(r.Body).Decode(&request)
+
+	connections, err :=
+		h.service.SearchConnection(
+			tenantID,
+			applicationNumber,
+		)
+
 	if err != nil {
-		httpresponse.WriteJSON(
+
+		response.WriteError(
 			w,
 			http.StatusInternalServerError,
-			apperrors.ErrorResponse{
-				Code:    "INTERNAL_ERROR",
-				Message: err.Error(),
-			},
+			"INTERNAL_ERROR",
+			err.Error(),
 		)
+
 		return
 	}
 
-	httpresponse.WriteJSON(
+	searchResponse :=
+		dto.SearchSewerageConnectionResponse{
+			ResponseInfo: dto.ResponseInfo{
+				APIID:    request.RequestInfo.APIID,
+				Ver:      request.RequestInfo.Ver,
+				Ts:       time.Now().UnixMilli(),
+				ResMsgID: "uief87324",
+				MsgID:    request.RequestInfo.MsgID,
+				Status:   "successful",
+			},
+			SewerageConnections: connections,
+			TotalCount:          len(connections),
+		}
+
+	response.WriteJSON(
 		w,
 		http.StatusOK,
-		response,
+		searchResponse,
 	)
 }

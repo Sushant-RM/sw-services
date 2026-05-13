@@ -1,6 +1,7 @@
 package dto
 
-type SearchConnectionResponse struct {
-	TotalCount          int                  `json:"TotalCount"`
+type SearchSewerageConnectionResponse struct {
+	ResponseInfo        ResponseInfo         `json:"ResponseInfo"`
 	SewerageConnections []SewerageConnection `json:"SewerageConnections"`
+	TotalCount          int                  `json:"TotalCount"`
 }

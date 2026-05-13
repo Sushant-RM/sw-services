@@ -10,8 +10,14 @@ import (
 )
 
 type SewerageService interface {
-	CreateConnection(req dto.CreateConnectionRequest) (dto.CreateConnectionResponse, error)
-	SearchConnection(tenantID string, applicationNumber string) (dto.SearchConnectionResponse, error)
+	CreateConnection(
+		connection dto.SewerageConnection,
+	) (string, error)
+
+	SearchConnection(
+		tenantID string,
+		applicationNumber string,
+	) ([]dto.SewerageConnection, error)
 }
 
 type sewerageService struct {
@@ -27,33 +33,19 @@ func NewSewerageService(
 }
 
 func (s *sewerageService) CreateConnection(
-	req dto.CreateConnectionRequest,
-) (dto.CreateConnectionResponse, error) {
-
-	connection := req.SewerageConnection
-
-	if connection.ConnectionHolders == nil {
-		connection.ConnectionHolders = []dto.ConnectionHolder{}
-	}
-
-	if connection.PlumberInfo == nil {
-		connection.PlumberInfo = []dto.PlumberInfo{}
-	}
-
-	if connection.RoadCuttingInfo == nil {
-		connection.RoadCuttingInfo = []dto.RoadCuttingInfo{}
-	}
-
-	if connection.ProcessInstance.Action == "" {
-		connection.ProcessInstance.Action = "INITIATE"
-	}
+	connection dto.SewerageConnection,
+) (string, error) {
 
 	id := uuid.New().String()
 
-	applicationNumber := fmt.Sprintf(
-		"SW-APP-%s",
-		uuid.New().String()[:8],
-	)
+	applicationNumber :=
+		fmt.Sprintf(
+			"SW-APP-%s",
+			id[:8],
+		)
+
+	connection.ApplicationNumber =
+		applicationNumber
 
 	err := s.repository.CreateConnection(
 		connection,
@@ -61,35 +53,25 @@ func (s *sewerageService) CreateConnection(
 		id,
 	)
 	if err != nil {
-		return dto.CreateConnectionResponse{}, err
+		return "", err
 	}
 
-	response := dto.CreateConnectionResponse{
-		Message:           "Sewerage connection created successfully",
-		ApplicationNumber: applicationNumber,
-		Data:              connection,
-	}
-
-	return response, nil
+	return applicationNumber, nil
 }
 
 func (s *sewerageService) SearchConnection(
 	tenantID string,
 	applicationNumber string,
-) (dto.SearchConnectionResponse, error) {
+) ([]dto.SewerageConnection, error) {
 
-	connections, err := s.repository.SearchConnection(
-		tenantID,
-		applicationNumber,
-	)
+	connections, err :=
+		s.repository.SearchConnection(
+			tenantID,
+			applicationNumber,
+		)
 	if err != nil {
-		return dto.SearchConnectionResponse{}, err
+		return nil, err
 	}
 
-	response := dto.SearchConnectionResponse{
-		TotalCount:          len(connections),
-		SewerageConnections: connections,
-	}
-
-	return response, nil
+	return connections, nil
 }

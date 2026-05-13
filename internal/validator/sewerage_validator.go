@@ -6,23 +6,30 @@ import (
 	"github.com/BrajK111/sw-services/internal/domain/dto"
 )
 
-func ValidateSearchRequest(
-	tenantID string,
+func ValidateCreateConnection(
+	request dto.CreateSewerageConnectionRequest,
 ) error {
 
-	if tenantID == "" {
+	connection := request.SewerageConnection
+
+	if connection.TenantID == "" {
 		return errors.New("tenantId is required")
 	}
 
-	return nil
-}
+	if connection.PropertyID == "" {
+		return errors.New("propertyId is required")
+	}
 
-func ValidateCreateRequest(
-	request dto.CreateConnectionRequest,
-) error {
+	if connection.ConnectionType == "" {
+		return errors.New("connectionType is required")
+	}
 
-	if request.SewerageConnection.TenantID == "" {
-		return errors.New("tenantId is required")
+	if connection.RoadType == "" {
+		return errors.New("roadType is required")
+	}
+
+	if connection.ApplicationStatus == "" {
+		return errors.New("applicationStatus is required")
 	}
 
 	return nil

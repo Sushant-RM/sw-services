@@ -1,22 +1,13 @@
 package dto
 
-type CreateConnectionRequest struct {
-	RequestInfo        RequestInfo        `json:"RequestInfo"`
-	SewerageConnection SewerageConnection `json:"SewerageConnection"`
-}
-
-type RequestInfo struct {
-	APIID     string   `json:"apiId"`
-	Ver       string   `json:"ver"`
-	TS        int64    `json:"ts"`
-	Action    string   `json:"action"`
-	MsgID     string   `json:"msgId"`
-	AuthToken string   `json:"authToken"`
-	UserInfo  UserInfo `json:"userInfo"`
+type Role struct {
+	Name     string `json:"name"`
+	Code     string `json:"code"`
+	TenantID string `json:"tenantId"`
 }
 
 type UserInfo struct {
-	ID           int64  `json:"id"`
+	ID           int    `json:"id"`
 	UUID         string `json:"uuid"`
 	UserName     string `json:"userName"`
 	Name         string `json:"name"`
@@ -26,24 +17,14 @@ type UserInfo struct {
 	Roles        []Role `json:"roles"`
 }
 
-type Role struct {
-	Name     string `json:"name"`
-	Code     string `json:"code"`
-	TenantID string `json:"tenantId"`
-}
-
-type SewerageConnection struct {
-	TenantID          string             `json:"tenantId"`
-	PropertyID        string             `json:"propertyId"`
-	ConnectionType    string             `json:"connectionType"`
-	RoadType          string             `json:"roadType"`
-	RoadCuttingArea   int                `json:"roadCuttingArea"`
-	ApplicationStatus string             `json:"applicationStatus"`
-	Channel           string             `json:"channel"`
-	ConnectionHolders []ConnectionHolder `json:"connectionHolders"`
-	PlumberInfo       []PlumberInfo      `json:"plumberInfo"`
-	RoadCuttingInfo   []RoadCuttingInfo  `json:"roadCuttingInfo"`
-	ProcessInstance   ProcessInstance    `json:"processInstance"`
+type RequestInfo struct {
+	APIID     string   `json:"apiId"`
+	Ver       string   `json:"ver"`
+	Ts        int64    `json:"ts"`
+	Action    string   `json:"action"`
+	MsgID     string   `json:"msgId"`
+	AuthToken string   `json:"authToken"`
+	UserInfo  UserInfo `json:"userInfo"`
 }
 
 type ProcessInstance struct {
@@ -69,4 +50,29 @@ type PlumberInfo struct {
 type RoadCuttingInfo struct {
 	RoadType        string `json:"roadType"`
 	RoadCuttingArea int    `json:"roadCuttingArea"`
+}
+
+type SewerageConnection struct {
+	ID                string             `json:"id,omitempty"`
+	TenantID          string             `json:"tenantId"`
+	PropertyID        string             `json:"propertyId"`
+	ApplicationNumber string             `json:"applicationNumber,omitempty"`
+	ConnectionType    string             `json:"connectionType"`
+	RoadType          string             `json:"roadType"`
+	RoadCuttingArea   int                `json:"roadCuttingArea"`
+	ApplicationStatus string             `json:"applicationStatus"`
+	Channel           string             `json:"channel"`
+	ConnectionHolders []ConnectionHolder `json:"connectionHolders"`
+	PlumberInfo       []PlumberInfo      `json:"plumberInfo"`
+	RoadCuttingInfo   []RoadCuttingInfo  `json:"roadCuttingInfo"`
+	ProcessInstance   ProcessInstance    `json:"processInstance"`
+}
+
+type CreateSewerageConnectionRequest struct {
+	RequestInfo        RequestInfo        `json:"RequestInfo"`
+	SewerageConnection SewerageConnection `json:"SewerageConnection"`
+}
+
+type SearchSewerageConnectionRequest struct {
+	RequestInfo RequestInfo `json:"RequestInfo"`
 }
